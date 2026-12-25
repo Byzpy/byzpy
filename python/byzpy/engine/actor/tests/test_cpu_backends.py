@@ -13,6 +13,14 @@ from byzpy.engine.actor.backends.remote import RemoteActorBackend, start_actor_s
 from byzpy.engine.actor.backends.thread import ThreadActorBackend
 from byzpy.engine.actor.base import ActorRef
 from byzpy.engine.actor.channels import open_channel
+from byzpy.engine.actor.factory import resolve_backend
+
+
+def test_unknown_backend_options():
+    with pytest.raises(ValueError, match="threads") as exc:
+        resolve_backend("threads")
+    for option in ("thread", "process", "gpu", "tcp://host:port", "ucx://host:port"):
+        assert option in str(exc.value)
 
 
 class Worker:

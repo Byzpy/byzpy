@@ -1,3 +1,4 @@
+import pytest
 import torch
 
 from byzpy.aggregators.coordinate_wise.median import CoordinateWiseMedian
@@ -28,3 +29,14 @@ def test_median_chunk_matches_direct():
     chunked = agg.reduce_subtasks(partials, inputs, context=ctx)
 
     assert torch.allclose(direct, chunked, atol=1e-6)
+
+
+def test_median_reports_mismatched_gradient_shapes():
+    ctx = OpContext(node_name="median", metadata={"pool_size": 2})
+    grads = [torch.zeros(2, 3), torch.ones(2, 3), torch.ones(3, 2)]
+    with pytest.raises(ValueError) as exc:
+        CoordinateWiseMedian().create_subtasks({"gradients": grads}, context=ctx)
+    message = str(exc.value)
+    assert "3 gradients" in message
+    assert "gradients[2]" in message
+    assert "(3, 2)" in message and "(2, 3)" in message
