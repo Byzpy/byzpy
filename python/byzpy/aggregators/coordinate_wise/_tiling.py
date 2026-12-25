@@ -22,7 +22,16 @@ def flatten_gradients(gradients: Sequence[Any]) -> tuple[tuple[int, ...], np.nda
             flat = np.array(arr, copy=True)
         return gradients.flat_shape, flat
     arrays = [_to_numpy(g) for g in gradients]
-    stacked = np.stack(arrays, axis=0)
+    try:
+        stacked = np.stack(arrays, axis=0)
+    except ValueError as exc:
+        for i, array in enumerate(arrays):
+            if array.shape != arrays[0].shape:
+                raise ValueError(
+                    f"Cannot stack {len(arrays)} gradients: gradients[{i}] has shape "
+                    f"{array.shape}, expected {arrays[0].shape} like gradients[0]."
+                ) from exc
+        raise
     shape = stacked.shape[1:]
     flat = stacked.reshape(stacked.shape[0], -1)
     return shape, flat

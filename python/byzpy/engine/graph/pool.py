@@ -223,7 +223,10 @@ class ActorPool:
 
     async def _acquire(self, affinity: Optional[str]) -> "_PoolWorker":
         if not self._workers:
-            raise RuntimeError("ActorPool has no workers configured.")
+            raise RuntimeError(
+                "ActorPool has no active workers. Check that ActorPoolConfig.count is positive "
+                "and call await pool.start() before submitting work."
+            )
         if affinity is None:
             return await self._available.get()
 
@@ -241,7 +244,12 @@ class ActorPool:
         # before waiting
         has_affinity = any(affinity in worker.capabilities for worker in self._workers)
         if not has_affinity:
-            raise RuntimeError("No actor in the pool")
+            available = sorted({cap for worker in self._workers for cap in worker.capabilities})
+            raise RuntimeError(
+                f"No actor in the pool supports affinity {affinity!r}. "
+                f"Available capabilities: {', '.join(available)}. "
+                "Check the task affinity and ActorPoolConfig.capabilities."
+            )
 
         # no idle worker with that affinity; wait until one is released
         loop = asyncio.get_running_loop()
