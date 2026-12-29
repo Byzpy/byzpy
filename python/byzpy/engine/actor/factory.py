@@ -63,7 +63,10 @@ def resolve_backend(spec: Union[str, ActorBackend]) -> ActorBackend:
         if spec.startswith("ucx://"):
             host, port_str = spec[len("ucx://") :].rsplit(":", 1)
             return UCXRemoteActorBackend(host, int(port_str))
-        raise ValueError(f"Unknown actor backend spec: {spec!r}")
+        raise ValueError(
+            f"Unknown actor backend spec: {spec!r}. "
+            "Use 'thread', 'process', 'gpu', 'tcp://host:port', or 'ucx://host:port'."
+        )
     return spec
 
 

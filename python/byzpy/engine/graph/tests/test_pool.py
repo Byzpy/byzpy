@@ -366,10 +366,21 @@ async def test_actor_pool_acquire_requires_matching_affinity():
     pool = ActorPool([ActorPoolConfig(backend="thread", count=1, capabilities=("cpu",))])
     await pool.start()
 
-    with pytest.raises(RuntimeError, match="No actor in the pool"):
-        await pool._acquire("gpu")  # type: ignore[attr-defined]
+    try:
+        with pytest.raises(RuntimeError, match="No actor in the pool") as exc:
+            await pool._acquire("gpu")
+        assert "'gpu'" in str(exc.value)
+        assert "cpu" in str(exc.value)
+        assert "ActorPoolConfig.capabilities" in str(exc.value)
+    finally:
+        await pool.shutdown()
 
-    await pool.shutdown()
+
+@pytest.mark.asyncio
+async def test_actor_pool_acquire_before_start():
+    pool = ActorPool([ActorPoolConfig(backend="thread", count=1)])
+    with pytest.raises(RuntimeError, match="await pool.start"):
+        await pool._acquire(None)
 
 
 @pytest.mark.asyncio
